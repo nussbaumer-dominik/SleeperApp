@@ -1,0 +1,24 @@
+# ESPN-Recorder auf einem Server (z.B. Dokploy: Compose Path ./scripts/docker-compose.yml).
+# Zeichnet ein Spiel auf und endet dann; für das nächste Spiel neu deployen.
+# Dateien holen: docker run --rm -v sleeper-recordings:/r alpine tar -C /r -c . > recordings.tar
+services:
+  recorder:
+    build:
+      context: ..
+      dockerfile_inline: |
+        FROM node:24-alpine
+        WORKDIR /app
+        COPY src/api/espn.ts src/api/
+        COPY scripts/recordEspn.ts scripts/
+        CMD ["node", "scripts/recordEspn.ts"]
+    init: true
+    # Nach Absturz weiter, nach Spielende Schluss. shortcut: startet nach einem Server-Neustart nicht von selbst.
+    restart: on-failure
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      - sleeper-recordings:/root/sleeper-recordings
+
+volumes:
+  sleeper-recordings:
+    name: sleeper-recordings
